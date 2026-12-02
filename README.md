@@ -276,3 +276,12 @@ This **`v0.1.0`** release is just the starting foundation — there is **much mo
 - [ ] **Web Dashboard / Release Inspector** for viewing active runtime versions and channels
 
 Pull requests, issues, and ideas are warmly welcomed! See [LICENSE](./LICENSE) (MIT).
+
+---
+
+## 📬 Maintainer & Contact
+
+**Avinash R**
+- **GitHub:** [@aviR98](https://github.com/aviR98)
+- **Email:** [contact.avinashr98@gmail.com](mailto:contact.avinashr98@gmail.com)
+- **Issues & Feature Requests:** [GitHub Issues](https://github.com/aviR98/rn-zero-trust-ota/issues)
