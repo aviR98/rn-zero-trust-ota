@@ -2,8 +2,8 @@
 
 **Plug-and-play, Zero-Trust Over-The-Air (OTA) updates for any React Native or Expo app — built to run for almost \$0/month.**
 
-> **Status: Initial Open-Source Release (`v0.1.0`)**  
-> This repository is an initial open-source release extracted from production mobile infrastructure. It gives you a working, zero-trust OTA pipeline and React Native/Expo client SDK today — and **still has much more to give** as we grow it with the open-source community (see the [Open-Source Roadmap](#-open-source-roadmap--contributing)).
+> **Open-Source Release (`v0.1.0`)**  
+> A self-hosted, zero-trust OTA pipeline and React Native / Expo client SDK ready to drop into any mobile app today — built to grow alongside the open-source community (see the [Open-Source Roadmap](#-open-source-roadmap--contributing)).
 
 ---
 
@@ -114,6 +114,85 @@ npx rn-zero-trust-ota deploy --platform android --critical --tag HOTFIX_AUTH
 # Local dry-run (build, compile Hermes .hbc, and sign without uploading)
 npx rn-zero-trust-ota deploy --platform android --dry-run
 ```
+
+---
+
+## 📱 Existing React Native Repository Setup Guide
+
+Already have an active **Bare React Native CLI** or **Expo** repository? Follow this end-to-end checklist to integrate `rn-zero-trust-ota` without rewriting your app.
+
+### Step 1: Install dependencies in your app repo
+
+From the root of your existing React Native project:
+
+```bash
+# Install from npm (or directly from GitHub: github:aviR98/rn-zero-trust-ota)
+npm install rn-zero-trust-ota
+```
+
+Ensure `expo-updates` is installed in the native project:
+- **Existing Expo app:**
+  ```bash
+  npx expo install expo-updates
+  ```
+- **Existing Bare React Native CLI app** (if Expo modules aren't installed yet):
+  ```bash
+  npx install-expo-modules@latest
+  npx expo install expo-updates
+  ```
+
+### Step 2: Run `init` from your repo root
+
+```bash
+npx rn-zero-trust-ota init --provider r2 --public-url https://ota.yourdomain.com --apply
+```
+
+This creates:
+- `./certs/private-key.pem` *(added to `.gitignore` — keep secret)*
+- `./certs/certificate.pem` *(public X.509 certificate embedded in your native app)*
+- `./ota.config.json` *(auto-detected `entryFile`, `runtimeVersion`, `provider`, `publicUrl`)*
+- `./.env.ota.example`
+- `./.github/workflows/deploy-ota.yml`
+
+If your mobile app lives in a subdirectory (e.g. `apps/mobile`), pass `--app-dir apps/mobile`.
+
+### Step 3: Embed the public certificate & manifest URL in native builds
+
+Because zero-trust verification happens on-device, your native binary needs `certificate.pem` and the platform manifest URL **once per native build**:
+
+- **Expo (Managed or Prebuild / CNG):**
+  `init --apply` already patches `app.json` (`expo.updates` + `codeSigningCertificate`). If you use native folders (`android/` / `ios/`), run:
+  ```bash
+  npx expo prebuild
+  ```
+- **Bare React Native CLI:**
+  - **Android:** `init --apply` copies `certificate.pem` to `android/app/src/main/res/raw/certificate.pem` automatically. Configure `expo-updates` in `android/app/src/main/AndroidManifest.xml` with your manifest URL (`https://ota.yourdomain.com/ota-updates/production/android/<runtimeVersion>/manifest.json`), runtime version, and code-signing certificate (`@raw/certificate`, `alg: rsa-v1_5-sha256`, `keyid: main`) per the `expo-updates` bare setup.
+  - **iOS:** Include `certs/certificate.pem` in your Xcode target's **Copy Bundle Resources** and configure `EXUpdatesURL` (`https://ota.yourdomain.com/ota-updates/production/ios/<runtimeVersion>/manifest.json`), `EXUpdatesRuntimeVersion`, and code-signing certificate (`certificate.pem`, `keyid: main`, `alg: rsa-v1_5-sha256`) in `Expo.plist`.
+
+> **Important:** Rebuild and release your native binary (`npx react-native run-android` / `run-ios`, or store build) once after adding `expo-updates` or rotating `certs/certificate.pem`. Subsequent JS/asset updates ship purely via OTA.
+
+### Step 4: Wrap your root component
+
+Add `<OtaProvider>` around the root component in `App.tsx` (or `app/_layout.tsx` for Expo Router), as shown in [Quickstart Step 3](#3-add-otaprovider-to-your-app-plug--play-client-sdk).
+
+### Step 5: Configure storage credentials & verify
+
+1. Copy `.env.ota.example` to `.env.ota` (already git-ignored) and fill in your R2, S3, or Azure credentials.
+2. If using **Cloudflare R2**, deploy [`templates/cloudflare-worker.js`](./templates/cloudflare-worker.js) bound to your `OTA_BUCKET` so `expo-signature` headers are attached automatically.
+3. Run the diagnostic check:
+   ```bash
+   npx rn-zero-trust-ota doctor
+   ```
+4. Test a local dry-run before your first upload:
+   ```bash
+   npx rn-zero-trust-ota deploy --platform android --dry-run
+   ```
+5. Deploy your first live OTA update:
+   ```bash
+   npx rn-zero-trust-ota deploy --platform both --channel production --tag v1.0.1
+   ```
+
+> **CI/CD tip:** To deploy automatically on push or manually from GitHub Actions, add `OTA_RSA_PRIVATE_KEY` (contents of `certs/private-key.pem`) and your storage secrets to **GitHub → Settings → Secrets and variables → Actions** for the generated `.github/workflows/deploy-ota.yml`.
 
 ---
 
