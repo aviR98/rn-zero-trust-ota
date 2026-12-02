@@ -1,0 +1,100 @@
+name: Reusable OTA Deploy
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: false
+        default: 'both'
+        type: string
+      channel:
+        required: false
+        default: 'production'
+        type: string
+      runtime_version:
+        required: true
+        type: string
+      critical:
+        required: false
+        default: false
+        type: boolean
+      tag:
+        required: false
+        default: ''
+        type: string
+      provider:
+        required: false
+        default: 'r2'
+        type: string
+      public_url:
+        required: true
+        type: string
+      app_dir:
+        required: false
+        default: '.'
+        type: string
+    secrets:
+      OTA_RSA_PRIVATE_KEY:
+        required: true
+      OTA_S3_BUCKET:
+        required: false
+      OTA_S3_ENDPOINT:
+        required: false
+      OTA_S3_ACCESS_KEY_ID:
+        required: false
+      OTA_S3_SECRET_ACCESS_KEY:
+        required: false
+      AZURE_STORAGE_ACCOUNT:
+        required: false
+      AZURE_STORAGE_KEY:
+        required: false
+      OTA_CONTAINER_NAME:
+        required: false
+      STORAGE_BASE_URL:
+        required: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Caller Repository
+        uses: actions/checkout@v4
+
+      - name: Checkout rn-zero-trust-ota
+        uses: actions/checkout@v4
+        with:
+          repository: aviR98/rn-zero-trust-ota
+          path: .ota-deployer
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install App & Deployer Dependencies
+        run: |
+          cd "${{ inputs.app_dir }}" && npm ci --legacy-peer-deps
+          cd "$GITHUB_WORKSPACE/.ota-deployer" && npm ci
+
+      - name: Build, Sign & Deploy OTA
+        env:
+          OTA_PROVIDER: ${{ inputs.provider }}
+          OTA_PUBLIC_URL: ${{ inputs.public_url }}
+          OTA_RSA_PRIVATE_KEY: ${{ secrets.OTA_RSA_PRIVATE_KEY }}
+          OTA_S3_BUCKET: ${{ secrets.OTA_S3_BUCKET }}
+          OTA_S3_ENDPOINT: ${{ secrets.OTA_S3_ENDPOINT }}
+          OTA_S3_ACCESS_KEY_ID: ${{ secrets.OTA_S3_ACCESS_KEY_ID }}
+          OTA_S3_SECRET_ACCESS_KEY: ${{ secrets.OTA_S3_SECRET_ACCESS_KEY }}
+          AZURE_STORAGE_ACCOUNT: ${{ secrets.AZURE_STORAGE_ACCOUNT }}
+          AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
+          OTA_CONTAINER_NAME: ${{ secrets.OTA_CONTAINER_NAME }}
+          STORAGE_BASE_URL: ${{ secrets.STORAGE_BASE_URL }}
+        run: |
+          ARGS="--platform ${{ inputs.platform }} --channel ${{ inputs.channel }} --runtime ${{ inputs.runtime_version }} --app-dir $GITHUB_WORKSPACE/${{ inputs.app_dir }}"
+          if [ "${{ inputs.critical }}" = "true" ]; then
+            ARGS="$ARGS --critical"
+          fi
+          if [ -n "${{ inputs.tag }}" ]; then
+            ARGS="$ARGS --tag ${{ inputs.tag }}"
+          fi
+          node "$GITHUB_WORKSPACE/.ota-deployer/bin/cli.js" deploy $ARGS

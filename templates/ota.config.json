@@ -1,0 +1,12 @@
+{
+  "provider": "r2",
+  "publicUrl": "https://ota.yourdomain.com",
+  "pathPrefix": "ota-updates",
+  "defaultChannel": "production",
+  "runtimeVersion": "1.0.0",
+  "hermes": true,
+  "includeAssets": true,
+  "keepReleases": 1,
+  "privateKeyPath": "./certs/private-key.pem",
+  "certificatePath": "./certs/certificate.pem"
+}

@@ -1,0 +1,21 @@
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build artifacts & local static exports
+dist/
+build/
+ota-dist/
+.cache/
+
+# Sensitive Secrets & Private Signing Keys
+.env
+.env.local
+.env.ota
+certs/
+
+# OS Files
+.DS_Store
+Thumbs.db

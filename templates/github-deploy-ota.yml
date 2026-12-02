@@ -1,0 +1,79 @@
+name: 🚀 Deploy OTA Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target Platform'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - android
+          - ios
+          - both
+      channel:
+        description: 'Release Channel'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+          - development
+      runtime_version:
+        description: 'Native Runtime Version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+        type: string
+      critical:
+        description: 'Force Restart Prompt (Critical Hotfix)'
+        required: true
+        default: false
+        type: boolean
+      tag:
+        description: 'Release Tag (optional)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  deploy-ota:
+    name: Build, Sign & Publish OTA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Deploy OTA Bundle
+        env:
+          OTA_PROVIDER: ${{ vars.OTA_PROVIDER || 'r2' }}
+          OTA_PUBLIC_URL: ${{ vars.OTA_PUBLIC_URL }}
+          OTA_S3_BUCKET: ${{ secrets.OTA_S3_BUCKET }}
+          OTA_S3_ENDPOINT: ${{ secrets.OTA_S3_ENDPOINT }}
+          OTA_S3_REGION: ${{ vars.OTA_S3_REGION || 'auto' }}
+          OTA_S3_ACCESS_KEY_ID: ${{ secrets.OTA_S3_ACCESS_KEY_ID }}
+          OTA_S3_SECRET_ACCESS_KEY: ${{ secrets.OTA_S3_SECRET_ACCESS_KEY }}
+          AZURE_STORAGE_ACCOUNT: ${{ secrets.AZURE_STORAGE_ACCOUNT }}
+          AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
+          OTA_CONTAINER_NAME: ${{ secrets.OTA_CONTAINER_NAME }}
+          STORAGE_BASE_URL: ${{ secrets.STORAGE_BASE_URL }}
+          OTA_RSA_PRIVATE_KEY: ${{ secrets.OTA_RSA_PRIVATE_KEY }}
+        run: |
+          ARGS="--platform ${{ inputs.platform }} --channel ${{ inputs.channel }} --runtime ${{ inputs.runtime_version }}"
+          if [ "${{ inputs.critical }}" = "true" ]; then
+            ARGS="$ARGS --critical"
+          fi
+          if [ -n "${{ inputs.tag }}" ]; then
+            ARGS="$ARGS --tag ${{ inputs.tag }}"
+          fi
+          npx rn-zero-trust-ota deploy $ARGS

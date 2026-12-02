@@ -1,0 +1,80 @@
+{
+  "name": "rn-zero-trust-ota",
+  "version": "0.1.0",
+  "description": "Plug-and-play, zero-trust Over-The-Air (OTA) updates for React Native & Expo apps using near-free object storage (Cloudflare R2, S3, Azure Blob, GitHub Pages).",
+  "main": "./src/client/index.js",
+  "types": "./src/client/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/client/index.d.ts",
+      "default": "./src/client/index.js"
+    },
+    "./client": {
+      "types": "./src/client/index.d.ts",
+      "default": "./src/client/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "rn-zero-trust-ota": "./bin/cli.js",
+    "rn-ota": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "templates/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "doctor": "node ./bin/cli.js doctor",
+    "keygen": "node ./bin/cli.js keygen"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "expo-updates",
+    "ota",
+    "over-the-air",
+    "code-signing",
+    "zero-trust",
+    "cloudflare-r2",
+    "s3",
+    "azure-blob",
+    "hermes"
+  ],
+  "author": "Avinash R",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aviR98/rn-zero-trust-ota.git"
+  },
+  "homepage": "https://github.com/aviR98/rn-zero-trust-ota#readme",
+  "bugs": {
+    "url": "https://github.com/aviR98/rn-zero-trust-ota/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "expo-updates": ">=0.24.0",
+    "react": ">=18.0.0",
+    "react-native": ">=0.72.0"
+  },
+  "peerDependenciesMeta": {
+    "expo-updates": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@azure/storage-blob": "^12.26.0",
+    "dotenv": "^16.4.5"
+  }
+}
